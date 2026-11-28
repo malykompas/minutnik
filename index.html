@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Minutnik Mały Kompas</title>
+<meta name="description" content="Darmowy minutnik wizualny, plan kroków i stoper do pracy z dzieckiem. Działa offline, nie zbiera żadnych danych.">
+<meta name="theme-color" content="#F7F1E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E2620" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikony/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="ikony/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Minutnik">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="czcionki/poppins-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="czcionki/lora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+/* Motyw ustawiany od razu, żeby ekran nie „mrugał” przy starcie */
+try{var s=JSON.parse(localStorage.getItem('mk-ustawienia')||'{}');if(s.theme==='light'||s.theme==='dark')document.documentElement.dataset.theme=s.theme}catch(e){}
+</script>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <svg class="logo" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#F7F1E8"/><circle cx="100" cy="100" r="88" fill="none" stroke="#6E8466" stroke-width="6"/><circle cx="100" cy="100" r="74" fill="none" stroke="#A3B19B" stroke-width="2"/><path transform="rotate(45 100 100) translate(100 100) scale(.55) translate(-100 -100)" d="M100 38C104 84 116 96 162 100 116 104 104 116 100 162 96 116 84 104 38 100 84 96 96 84 100 38Z" fill="#A3B19B"/><path d="M100 38C104 84 116 96 162 100 116 104 104 116 100 162 96 116 84 104 38 100 84 96 96 84 100 38Z" fill="#C98A76"/><circle cx="100" cy="100" r="6" fill="#F7F1E8"/></svg>
+  <div class="brand">
+    <h1 data-i="appName">Minutnik</h1>
+    <p class="sub" data-i="tagline">Mały Kompas · czas, który dziecko widzi</p>
+  </div>
+  <div class="hdr-right">
+    <div class="lang" role="group" aria-label="Język / Language">
+      <button id="langPl" aria-pressed="true" lang="pl" aria-label="Polski">PL</button>
+      <button id="langEn" aria-pressed="false" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Tryb" data-ia="modeNav">
+  <button id="tabTimer" aria-pressed="true" data-i="tabTimer">Minutnik</button>
+  <button id="tabPlan" aria-pressed="false" data-i="tabPlan">Plan</button>
+  <button id="tabWatch" aria-pressed="false" data-i="tabWatch">Stoper</button>
+</nav>
+
+<main class="layout">
+  <section class="stage" id="stage" aria-label="Tarcza czasu" data-ia="stageLabel">
+    <div class="now" id="nowRow">
+      <span class="badge lg" id="nowIcon" aria-hidden="true"></span>
+      <span class="lbl" id="nowLbl" data-i="now">Teraz:</span>
+      <input id="task" maxlength="28" aria-label="Co teraz robimy" data-ia="taskLabel" autocomplete="off">
+      <span class="name" id="stepName" hidden></span>
+    </div>
+
+    <div class="dial"><svg id="dial" viewBox="0 0 300 300" aria-hidden="true"></svg></div>
+    <div class="time" id="time">05:00</div>
+    <p class="hint" id="hint"></p>
+
+    <div class="next" id="nextRow" hidden>
+      <span class="badge" id="nextIcon" aria-hidden="true"></span>
+      <span><span data-i="then">Potem:</span> <b id="nextName"></b> <span id="nextMins"></span></span>
+    </div>
+    <div class="dots" id="dots" hidden aria-hidden="true"></div>
+
+    <div class="chips hide-full" id="presets" role="group" aria-label="Szybki wybór czasu" data-ia="presetsLabel"></div>
+
+    <div class="row">
+      <button class="btn main" id="go" data-i="start">Start</button>
+      <button class="btn" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span data-i="reset">Od nowa</span></button>
+      <button class="btn" id="lap" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V4m0 0h11l-2 4 2 4H6"/></svg><span data-i="lap">Zapisz próbę</span></button>
+      <button class="btn" id="skip" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span data-i="skip">Następny krok</span></button>
+      <button class="btn ghost" id="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullTxt" data-i="full">Pełny ekran</span></button>
+    </div>
+    <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+  </section>
+
+  <div class="panels">
+    <!-- MINUTNIK -->
+    <section class="box" id="boxCustom">
+      <h2 data-i="customTime">Własny czas</h2>
+      <div class="step-ctrl">
+        <button class="btn icon-btn" id="minus" aria-label="Minus minuta" data-ia="minus">−</button>
+        <input class="inp" id="mins" type="number" inputmode="decimal" min="0.5" max="180" step="0.5" value="5" aria-label="Minuty" data-ia="minutes">
+        <button class="btn icon-btn" id="plus" aria-label="Plus minuta" data-ia="plus">+</button>
+        <span data-i="min">min</span>
+      </div>
+      <p class="keys"><kbd data-i="kSpace">Spacja</kbd> <span data-i="kStart">start/pauza</span> · <kbd>R</kbd> <span data-i="kReset">od nowa</span> · <kbd>F</kbd> <span data-i="kFull">pełny ekran</span></p>
+    </section>
+
+    <section class="box" id="boxPicto">
+      <h2 data-i="whatNow">Co teraz robimy?</h2>
+      <div class="picto-grid" id="pictoGrid"></div>
+    </section>
+
+    <!-- PLAN -->
+    <section class="box" id="boxPlan" hidden>
+      <h2 data-i="planTitle">Plan: Teraz → Potem</h2>
+      <p class="muted" data-i="planHelp">Ułóż kroki po kolei. Po każdym kroku zabrzmi łagodny sygnał i zacznie się następny.</p>
+      <ol class="plan-list" id="planList"></ol>
+      <div class="row" style="justify-content:flex-start;margin-top:10px">
+        <button class="btn small" id="addStep"><span aria-hidden="true">+</span> <span data-i="addStep">Dodaj krok</span></button>
+        <button class="btn small ghost" id="saveFav" data-i="saveFav">Zapisz w ulubionych</button>
+      </div>
+      <p class="muted" id="planTotal"></p>
+    </section>
+
+    <section class="box" id="boxFav" hidden>
+      <h2 data-i="readyPlans">Gotowe plany</h2>
+      <div class="tpl" id="tplList"></div>
+      <h3 data-i="myPlans">Moje ulubione</h3>
+      <ul class="fav-list" id="favList"></ul>
+      <p class="muted" id="favEmpty" data-i="favEmpty">Tu pojawią się plany zapisane przyciskiem „Zapisz w ulubionych”.</p>
+    </section>
+
+    <!-- STOPER -->
+    <section class="box" id="boxLaps" hidden>
+      <h2 data-i="laps">Zapisane próby</h2>
+      <ul class="laps" id="laps"></ul>
+      <p class="muted" id="lapEmpty" data-i="lapEmpty">Naciśnij „Zapisz próbę”, aby zanotować czas kolejnej próby.</p>
+    </section>
+
+    <!-- NAKLEJKI -->
+    <section class="box" id="boxStickers">
+      <h2 data-i="stickersTitle">Gwiazdki na dziś</h2>
+      <div class="stickers" id="stickers" aria-live="polite"></div>
+      <p class="muted" id="stickersEmpty" data-i="stickersEmpty">Za każde ukończone zadanie pojawi się tu gwiazdka.</p>
+      <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn small ghost" id="clearStickers" data-i="clearStickers">Zacznij od zera</button></div>
+    </section>
+
+    <!-- USTAWIENIA -->
+    <section class="box" id="boxSettings">
+      <h2 data-i="settings">Ustawienia</h2>
+      <label class="field"><span data-i="sound">Dźwięk</span>
+        <select id="oSound">
+          <option value="bell" data-i="sBell">Dzwoneczek</option>
+          <option value="chime" data-i="sChime">Kryształki</option>
+          <option value="wood" data-i="sWood">Drewniane kuleczki</option>
+          <option value="gong" data-i="sGong">Miękki gong</option>
+          <option value="off" data-i="sOff">Bez dźwięku</option>
+        </select>
+      </label>
+      <label class="field"><span><span data-i="volume">Głośność</span>: <output id="volOut">60%</output></span>
+        <input type="range" id="oVol" min="5" max="100" step="5" value="60">
+      </label>
+      <button class="btn small" id="testSound" data-i="testSound">Posłuchaj</button>
+      <label class="opt"><input type="checkbox" id="oWarn"><span data-i="oWarn">Delikatny sygnał minutę przed końcem</span></label>
+      <label class="opt"><input type="checkbox" id="oVib"><span data-i="oVib">Wibracja (telefon z Androidem)</span></label>
+      <label class="opt"><input type="checkbox" id="oDigits"><span data-i="oDigits">Pokazuj cyfry (wyłącz dla dzieci, które nie znają zegara)</span></label>
+      <label class="opt"><input type="checkbox" id="oColor"><span data-i="oColor">Kolor terakoty w ostatniej części czasu</span></label>
+      <label class="opt"><input type="checkbox" id="oAnim"><span data-i="oAnim">Animacja gwiazdki na koniec</span></label>
+      <label class="opt"><input type="checkbox" id="oStickers"><span data-i="oStickers">Gwiazdki za ukończone zadania</span></label>
+      <label class="opt"><input type="checkbox" id="oAuto"><span data-i="oAuto">W planie przechodź do kolejnego kroku sam</span></label>
+      <label class="field"><span data-i="theme">Wygląd</span>
+        <select id="oTheme">
+          <option value="auto" data-i="thAuto">Jak w urządzeniu</option>
+          <option value="light" data-i="thLight">Jasny</option>
+          <option value="dark" data-i="thDark">Ciemny</option>
+        </select>
+      </label>
+      <p class="muted" data-i="motionNote">Jeśli w urządzeniu włączone jest „ogranicz ruch”, animacje są zawsze wyłączone.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <details class="privacy">
+    <summary data-i="privacyT">Prywatność</summary>
+    <p data-i="privacy">Aplikacja nie zbiera żadnych danych. Nie ma kont, reklam, analityki ani ciasteczek śledzących. Ustawienia i plany zapisują się tylko na tym urządzeniu.</p>
+  </details>
+  <p><span data-i="madeBy">Stworzone przez</span> <a id="igLink" href="https://www.instagram.com/maly.kompas/" target="_blank" rel="noopener">@maly.kompas</a></p>
+  <p data-i="ebooks">Karty pracy i pomysły do pracy z dziećmi znajdziesz w e-bookach Małego Kompasu (link w profilu).</p>
+</footer>
+</div>
+
+<div class="done" id="done" role="dialog" aria-modal="true" aria-labelledby="doneT">
+  <div class="card">
+    <svg viewBox="0 0 120 120" class="star" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#F3E3DC"/><g class="ray" fill="#A3B19B"><path d="M60 60l25-25-14 30zM60 60l-25 25 14-30zM60 60l25 25-30-14zM60 60l-25-25 30 14z"/></g><path d="M60 14C62 44 76 58 106 60 76 62 62 76 60 106 58 76 44 62 14 60 44 58 58 44 60 14Z" fill="#C98A76"/><circle cx="60" cy="60" r="6" fill="#F7F1E8"/></svg>
+    <h2 id="doneT" data-i="doneT">Czas minął!</h2>
+    <p id="doneP"></p>
+    <div class="row"><button class="btn main" id="again" data-i="again">Jeszcze raz</button><button class="btn" id="close" data-i="close">Zamknij</button></div>
+  </div>
+</div>
+
+<dialog id="pickDlg" aria-labelledby="pickT">
+  <h2 id="pickT" data-i="pickIcon">Wybierz obrazek</h2>
+  <div class="picto-grid" id="pickGrid"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="pickClose" data-i="close">Zamknij</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
